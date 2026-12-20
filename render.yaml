@@ -1,0 +1,29 @@
+# Render Blueprint - deploys backend and frontend from this one repo.
+# Dashboard: New -> Blueprint -> select this repo.
+services:
+  - type: web
+    name: rush-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        sync: false   # set to the frontend URL, e.g. https://rush-frontend.onrender.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+  - type: web
+    name: rush-frontend
+    runtime: node
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        sync: false   # set to the backend URL, e.g. https://rush-backend.onrender.com
