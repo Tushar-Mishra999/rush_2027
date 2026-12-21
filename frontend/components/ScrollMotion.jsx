@@ -171,8 +171,9 @@ export default function ScrollMotion() {
     addEventListener('resize', onResize);
     rm.addEventListener?.('change', build);
     window.rushRebuild = build;
-    if (document.readyState === 'complete') build();
-    else addEventListener('load', build);
+    // Build right away (layout doesn't depend on images), then re-measure once everything has loaded.
+    build();
+    if (document.readyState !== 'complete') addEventListener('load', build);
 
     return () => {
       panels.forEach((p) => p.removeEventListener('pointermove', onPointer));
