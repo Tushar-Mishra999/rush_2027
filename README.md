@@ -27,8 +27,9 @@ rush/
 │   └── package.json
 ├── frontend/                 # Next.js app
 │   ├── app/                  # App Router (layout, page, global CSS)
-│   ├── components/Hero/      # Hero section + CSS module
-│   ├── config/site.js        # fest name, dates, venue
+│   ├── components/           # one component per page section + ScrollMotion
+│   ├── config/site.js        # all fest content: events, archive, sponsors, FAQ
+│   ├── public/assets/        # logo, stickers, textures and event photos
 │   ├── lib/api.js            # backend API helper
 │   ├── .env.example
 │   └── package.json
@@ -176,6 +177,6 @@ Render hosts both services from this one repository. Pushes to `main` redeploy a
 
 ## Customising
 
-Edit [`frontend/config/site.js`](frontend/config/site.js) for the fest name, tagline, date, venue and college. Hero styles live in `frontend/components/Hero/Hero.module.css`.
+The site uses the RUSH Vol. 12 "Comic Verse" design. Edit [`frontend/config/site.js`](frontend/config/site.js) for all text and data: tagline, register links, events, archive, sponsors, FAQ and contact details. Styles live in `frontend/app/globals.css`, and the scroll animations (laptop screens only) in `frontend/components/ScrollMotion.jsx`. Images are in `frontend/public/assets/`.
 
 <!-- Test commit -->

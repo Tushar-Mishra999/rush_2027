@@ -1,21 +1,25 @@
-import { Space_Grotesk, Bebas_Neue } from 'next/font/google';
+import { Bangers, Balsamiq_Sans } from 'next/font/google';
 import { site } from '@/config/site';
 import './globals.css';
 
-const body = Space_Grotesk({ subsets: ['latin'], variable: '--font-body' });
-const display = Bebas_Neue({ subsets: ['latin'], weight: '400', variable: '--font-display' });
+const display = Bangers({ subsets: ['latin'], weight: '400', variable: '--font-display' });
+const body = Balsamiq_Sans({ subsets: ['latin'], weight: ['400', '700'], style: ['normal', 'italic'], variable: '--font-body' });
 
 export const metadata = {
-  title: `${site.name} | ${site.tagline}`,
+  title: site.title,
   description: site.description,
+  icons: { icon: '/assets/logo.webp' },
 };
 
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0a0a14' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#F5F0E6' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable}`}>
-      <body>{children}</body>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
+      <body>
+        <div className="grain" aria-hidden="true" />
+        {children}
+      </body>
     </html>
   );
 }
