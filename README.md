@@ -177,3 +177,5 @@ Render hosts both services from this one repository. Pushes to `main` redeploy a
 ## Customising
 
 Edit [`frontend/config/site.js`](frontend/config/site.js) for the fest name, tagline, date, venue and college. Hero styles live in `frontend/components/Hero/Hero.module.css`.
+
+<!-- Test commit -->
