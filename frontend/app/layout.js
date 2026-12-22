@@ -13,10 +13,11 @@ export const metadata = {
 
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#F5F0E6' };
 
-// Turn on motion mode before first paint, so the comic-wall intro covers the hero
+// Turn on motion mode before first paint, so the opening covers the hero
 // from the very first frame instead of appearing once the page has loaded.
-// Must match the check in components/ScrollMotion.jsx.
-const motionBoot = `try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&innerHeight<=1300&&innerWidth>900&&Element.prototype.animate)document.documentElement.classList.add('motion')}catch(e){}`;
+// Must match the check in components/ScrollMotion.jsx. `intro` plays the opening as an
+// overlay on screens that don't get scroll motion (see components/Intro.jsx).
+const motionBoot = `try{var m=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(m&&!location.hash)document.documentElement.classList.add('intro');if(m&&innerHeight<=1300&&innerWidth>900&&Element.prototype.animate)document.documentElement.classList.add('motion')}catch(e){}`;
 
 export default function RootLayout({ children }) {
   return (

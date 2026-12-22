@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect } from 'react';
+import { portalTracks } from '@/lib/introPortal';
 
 /*
  * Scroll-driven motion for the whole page (laptop-sized screens only):
- *  - the opening comic wall flies apart and the cover page settles in behind it
+ *  - the opening's starburst portal opens and the cover page settles in behind it
  *  - the events strip slides sideways while the section is pinned
  *  - panels slam in, headings "print" in, stickers drift
- * Also handles the colour-spotlight on wall photos and the nav reveal.
+ * Also handles the nav reveal.
  * Uses paused Web Animations whose currentTime follows a smoothed scroll value.
  */
 export default function ScrollMotion() {
@@ -62,22 +63,8 @@ export default function ScrollMotion() {
       const H = pin(hero);
       const E = pin(evTrack);
 
-      // camera pushes through the comic wall: panels part outward and past you, the cover settles in behind
-      const wall = document.querySelector('.wall');
-      const cw = wall.clientWidth / 2, ch = wall.clientHeight / 2, maxd = Math.hypot(cw, ch);
-      q('.pn').forEach((el, i) => {
-        const dx = el.offsetLeft + el.offsetWidth / 2 - cw;
-        const dy = el.offsetTop + el.offsetHeight / 2 - ch;
-        const d = Math.hypot(dx, dy) / maxd;
-        const k = 1.25 + d * 0.6, rot = (i % 2 ? 1 : -1) * (3 + ((i * 7) % 9)), st = 0.006 + (1 - d) * 0.03;
-        add(el, [
-          { transform: 'none', opacity: 1, easing: 'cubic-bezier(.5,0,.3,1)' },
-          { opacity: 1, offset: 0.72 },
-          { transform: `translate(${dx * k}px,${dy * k}px) rotate(${rot}deg) scale(1.65)`, opacity: 0 },
-        ], H, st, st + 0.24);
-      });
-      add(document.querySelector('.front'), [{ backgroundColor: 'rgba(245,240,230,1)' }, { backgroundColor: 'rgba(245,240,230,0)' }], H, 0.01, 0.12);
-      q('.cloth,.light,.vig,.curl').forEach((el) => add(el, [{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], H, 0, 0.06));
+      // the opening's portal bursts open onto the cover page
+      portalTracks(document.querySelector('.front')).forEach(([el, kf, a, b]) => add(el, kf, H, a * 0.28, b * 0.28));
       add(document.querySelector('.page'), [{ transform: 'scale(.84)', easing: EO }, { transform: 'none' }], H, 0.02, 0.3);
       add(document.querySelector('.page-bg'), [
         { transform: 'scale(1.25)', easing: EO },
@@ -135,6 +122,23 @@ export default function ScrollMotion() {
         ], cover(el), { entry: 0.2 }, 0.36);
       });
       q('.px').forEach((el) => add(el, [{ translate: '0 110px' }, { translate: '0 -110px' }], cover(el), 0, 1));
+      // the photo wall assembles: panels fly in from past the edges
+      const fw = document.querySelector('.fw-wall');
+      q('.fw-wall .pn').forEach((el, i) => {
+        const dx = el.offsetLeft + el.offsetWidth / 2 - fw.clientWidth / 2;
+        const dy = el.offsetTop + el.offsetHeight / 2 - fw.clientHeight / 2;
+        const st = ((i * 7) % 15) * 0.008;
+        add(el, [
+          { transform: `translate(${dx * 0.9}px,${dy * 0.7 + 160}px) rotate(${(i % 2 ? 1 : -1) * (8 + ((i * 5) % 9))}deg) scale(1.5)`, opacity: 0, easing: EO },
+          { opacity: 1, offset: 0.35 },
+          { transform: 'none', opacity: 1 },
+        ], cover(fw), 0.08 + st, 0.4 + st);
+      });
+      // the ball rolls along the timeline
+      const tl = document.querySelector('.tl');
+      add(tl.querySelector('span'), [{ transform: 'none' }, { transform: `translateX(${tl.clientWidth - 54}px)` }], cover(tl), 0.12, 0.62);
+      add(tl.querySelector('img'), [{ transform: 'rotate(0)' }, { transform: 'rotate(1080deg)' }], cover(tl), 0.12, 0.62);
+      add(tl.querySelector('i'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], cover(tl), 0.12, 0.62);
       q('.stamp').forEach((el) => add(el, [{ scale: '2.6', opacity: 0, easing: EO }, { scale: '1', opacity: 1 }], cover(el), { entry: 0.3 }, 0.42));
       sy = scrollY;
       update();
@@ -158,15 +162,6 @@ export default function ScrollMotion() {
       rt = setTimeout(build, 150);
     };
 
-    // wall photos: colour spreads from where the cursor enters
-    const panels = q('.pn.photo');
-    const onPointer = (e) => {
-      const p = e.currentTarget, r = p.getBoundingClientRect();
-      p.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
-      p.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
-    };
-    panels.forEach((p) => p.addEventListener('pointermove', onPointer));
-
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     rm.addEventListener?.('change', build);
@@ -176,7 +171,6 @@ export default function ScrollMotion() {
     if (document.readyState !== 'complete') addEventListener('load', build);
 
     return () => {
-      panels.forEach((p) => p.removeEventListener('pointermove', onPointer));
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onResize);
       removeEventListener('load', build);

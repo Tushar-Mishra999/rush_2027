@@ -6,6 +6,10 @@ export default function Archive() {
       <div className="wrap">
         <span className="caption slam" style={{ background: '#fff' }}>The story so far...</span>
         <h2 className="h2 ink print" style={{ fontSize: 72, color: '#fff', marginTop: 14 }}>THE ARCHIVE</h2>
+        <div className="tl" aria-hidden="true">
+          <i />
+          <span><img src="/assets/ball.webp" alt="" /></span>
+        </div>
         <div className="years">
           {archive.map((y) => (
             <div key={y.year} className={y.now ? 'yr now slam' : 'yr slam'}>

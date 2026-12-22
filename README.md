@@ -175,6 +175,34 @@ Render hosts both services from this one repository. Pushes to `main` redeploy a
 
 > Free-tier Render services sleep after inactivity, so the first request can take ~30–60 seconds.
 
+### Option C — Tiiny Host (static frontend only)
+The current landing page does not use the backend API, so it can be hosted as a static export on Tiiny. The API/Supabase backend is not included; deploy it separately on Render if the site later needs API features.
+
+From PowerShell:
+```powershell
+cd frontend
+$env:TIINY_EXPORT = "true"
+npm run build
+Remove-Item Env:TIINY_EXPORT
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$source = (Resolve-Path .\.next-tiiny).Path
+$repo = Split-Path (Split-Path $source -Parent) -Parent
+$zipPath = Join-Path $repo "rush-tiiny-site.zip"
+if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath }
+$archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+  Get-ChildItem $source -File -Recurse | ForEach-Object {
+    $entryName = $_.FullName.Substring($source.Length + 1).Replace("\", "/")
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $_.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+  }
+} finally {
+  $archive.Dispose()
+}
+```
+
+Upload `rush-tiiny-site.zip` to Tiiny Host. The ZIP uses standard `/` paths and has `index.html` at its root.
+Tiiny's current free-plan upload flow only provides a temporary preview for this site; permanent publication requires an eligible paid plan. Do not rely on the temporary preview URL for a live launch.
+
 ## Customising
 
 The site uses the RUSH Vol. 12 "Comic Verse" design. Edit [`frontend/config/site.js`](frontend/config/site.js) for all text and data: tagline, register links, events, archive, sponsors, FAQ and contact details. Styles live in `frontend/app/globals.css`, and the scroll animations (laptop screens only) in `frontend/components/ScrollMotion.jsx`. Images are in `frontend/public/assets/`.

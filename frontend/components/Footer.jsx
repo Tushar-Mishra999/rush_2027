@@ -41,6 +41,9 @@ export default function Footer() {
           © 2027 RUSH, IIM Ranchi. All rights reserved.
         </p>
       </div>
+      <div className="ft-big" aria-hidden="true">
+        {['R', 'U', 'S', 'H'].map((l, i) => <span key={l} className={`l${i}`}><b>{l}</b></span>)}
+      </div>
     </footer>
   );
 }

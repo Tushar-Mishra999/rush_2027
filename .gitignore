@@ -1,8 +1,10 @@
 node_modules/
 .next/
+.next-tiiny/
 out/
 build/
 dist/
+rush-tiiny-site.zip
 .env
 .env.*
 !.env.example

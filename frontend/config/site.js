@@ -9,6 +9,15 @@ export const site = {
   title: 'RUSH Vol. 12 · Comic Verse · IIM Ranchi',
   description: "RUSH Vol. 12: Comic Verse. IIM Ranchi's flagship annual fest.",
   tagline: "IIM Ranchi's flagship fest is back. Three days, fifteen events and a story you get to write yourself.",
+  // Fest dates. The countdown runs to `start`, and shows "on now" until `end`.
+  // Change all five together if the dates move. icsEnd is the day after the last day.
+  dates: {
+    label: '4-6 February 2027',
+    start: '2027-02-04T00:00:00+05:30',
+    end: '2027-02-07T00:00:00+05:30',
+    icsStart: '20270204',
+    icsEnd: '20270207',
+  },
   links: {
     register: '#',
     ambassador: '#',
@@ -31,9 +40,43 @@ export const navLinks = [
   { href: '#archive', label: 'Archive' },
   { href: '#partners', label: 'Partners' },
   { href: '#qa', label: 'Q&A' },
+  { href: '#cover', label: 'Your Cover' },
 ];
 
-// Comic-wall panels on the opening "front cover". Positions are % of the wall.
+// Photo panels on the walls of the opening tunnel.
+// `quad` is the panel outline as four x,y points in % of the wall; `box` is its bounding box.
+const panel = (quad, rest) => {
+  const pts = quad.split(' ').map((p) => p.split(',').map(Number));
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { quad, box: [x, y, Math.max(...xs) - x, Math.max(...ys) - y], ...rest };
+};
+export const introWalls = {
+  left: [
+    panel('1,2 56,2 48,47 1,53', { photo: 'dj', tint: B }),
+    panel('59,2 99,2 99,41 51,46.5', { photo: 'phone-lights', tint: R }),
+    panel('1,56 40,51 47,98 1,98', { sticker: 'wow', tint: Y }),
+    panel('43,50.6 99,44 99,98 50,98', { photo: 'futsal', tint: G }),
+  ],
+  right: [
+    panel('1,2 42,2 50,45 1,40', { sticker: 'boom', tint: R }),
+    panel('45,2 99,2 99,50 53,45.4', { photo: 'rock-singer', tint: Y }),
+    panel('1,43 55,48.6 46,98 1,98', { photo: 'dance', tint: B }),
+    panel('58,49 99,53 99,98 49,98', { photo: 'fashion', tint: R }),
+  ],
+  top: [
+    panel('1,2 36,2 31,98 1,98', { photo: 'standup', tint: G }),
+    panel('38,2 67,2 71,98 33,98', { sticker: 'hype', tint: B }),
+    panel('69,2 99,2 99,98 73,98', { photo: 'singer-guitar', tint: Y }),
+  ],
+  floor: [
+    panel('1,2 30,2 35,98 1,98', { photo: 'cricket', tint: Y }),
+    panel('32,2 66,2 62,98 37,98', { photo: 'tt', tint: R }),
+    panel('68,2 99,2 99,98 64,98', { photo: 'chess', tint: B }),
+  ],
+};
+
+// Comic-wall panels in the Flashback section. Positions are % of the wall.
 // `quad` is the panel outline as four x,y points (in % of the panel box).
 export const wallPanels = [
   { box: [0.88, 1.56, 28.57, 37.61], quad: '0,0 100,0 90.53,95.87 0,100', photo: 'dj', alt: 'DJ at a past RUSH proshow' },
@@ -51,6 +94,27 @@ export const wallPanels = [
   { box: [52.6, 72.1, 20.73, 26.35], quad: '12.95,0 82.64,3.29 100,100 0,100', photo: 'case-comp', alt: 'Case competition presentation' },
   { box: [70.64, 73.02, 16.83, 25.43], quad: '0,0 100,3.97 89.34,100 21.34,100', photo: 'singer-guitar', alt: 'Singer with guitar' },
   { box: [86.56, 74.08, 12.57, 24.37], quad: '14.24,0 100,2.65 100,100 0,100', sticker: 'whoosh', bg: G },
+];
+
+// Phrases on the second ticker tape.
+export const tickerNotes = ['4-6 February 2027', 'Three days', 'Fifteen events', 'One verse', 'RUSH Vol. 12', 'IIM Ranchi', 'Proshow reveal soon'];
+
+// "Choose your hero". Stats are out of 10 and just for fun; `events` should match names in `events` below.
+export const heroes = [
+  { name: 'The Strategist', photo: 'case-comp', sticker: 'wow', color: B, category: 'Academic', line: 'Three slides ahead of everyone else in the room.', stats: { Brains: 10, Nerve: 8, Sleep: 1 }, events: ['Quintessence (Case Comp)'] },
+  { name: 'The Showstopper', photo: 'dance', sticker: 'hype', color: G, category: 'Cultural', line: 'The floor was fine until you got to it.', stats: { Rhythm: 10, Drama: 9, Sleep: 2 }, events: ['Syncsphere: Group Dance', 'Vogueverse: Fashion Show'] },
+  { name: 'The Voice', photo: 'rock-singer', sticker: 'boom', color: R, category: 'Cultural', line: 'One mic, one spotlight and the whole crowd singing back.', stats: { Lungs: 10, Stage: 9, Sleep: 3 }, events: ['Pitchpulse: Solo Singing'] },
+  { name: 'The Striker', photo: 'futsal-women', sticker: 'whoosh', color: Y, category: 'Sports', line: 'Small pitch. Quick feet. No brakes.', stats: { Speed: 10, Grit: 9, Sleep: 4 }, events: ['Futsal Men', 'Futsal Women', 'Throwball Men', 'Throwball Women'] },
+  { name: 'The Ace', photo: 'tt', sticker: 'wow', color: B, category: 'Sports', line: 'You blinked. That was the point.', stats: { Reflex: 10, Focus: 9, Sleep: 5 }, events: ['TT Mixed', 'Volleyball Men', 'Volleyball Women', 'Chess Unisex'] },
+  { name: 'The Big Hitter', photo: 'cricket', sticker: 'boom', color: G, category: 'Sports', line: 'If it lands inside the boundary, you meant it to.', stats: { Power: 10, Swagger: 9, Sleep: 6 }, events: ['Cricket Men', 'Basketball Men', 'Basketball Women'] },
+];
+
+// Options in the cover maker.
+export const coverColors = [
+  { value: B, label: 'Blue' }, { value: R, label: 'Red' }, { value: G, label: 'Green' }, { value: Y, label: 'Yellow' },
+];
+export const coverArt = [
+  { src: 'masks', label: 'Theatre masks' }, { src: 'ball', label: 'Basketball' }, { src: 'champions', label: 'Champions burst' },
 ];
 
 export const powerStats = [
@@ -108,6 +172,7 @@ export const pastSponsors = [
 
 export const faqs = [
   { q: 'What is RUSH Vol. 12?', a: "IIM Ranchi's flagship annual fest, with competitions, performances and nights to remember, open to students from colleges across India." },
+  { q: 'When is it?', a: '4-6 February 2027.' },
   { q: 'Who can take part?', a: 'UG and PG students from any recognised college or university in India.' },
   { q: 'How do I register?', a: 'Hit Register at the top of the page. Every event has its own page with rules and team size.' },
   { q: 'Is there a registration fee?', a: '[FEE DETAILS]' },

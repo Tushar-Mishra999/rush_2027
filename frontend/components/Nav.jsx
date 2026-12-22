@@ -18,6 +18,7 @@ export default function Nav() {
           Register
         </a>
       </div>
+      <i className="nav-bar" aria-hidden="true" />
     </nav>
   );
 }

@@ -31,6 +31,8 @@ export default function Partners() {
           </div>
         </div>
       </div>
+      <img className="px pt-stk" src="/assets/masks.webp" alt="" aria-hidden="true" />
+      <img className="px pt-stk two" src="/assets/hype.webp" alt="" aria-hidden="true" />
     </section>
   );
 }
