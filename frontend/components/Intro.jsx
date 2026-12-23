@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { introWalls } from '@/config/site';
+import { createIntroGL } from '@/lib/introGL';
 import { portalTracks, starPoints } from '@/lib/introPortal';
 
 /*
@@ -9,6 +10,7 @@ import { portalTracks, starPoints } from '@/lib/introPortal';
  * tunnel of fest photos, and a starburst portal leads through to the cover page.
  *  - the timed part is plain CSS (globals.css, "OPENING"), so it starts before the JS loads
  *  - this component flies the tunnel, follows the cursor and handles skipping
+ *  - phones and upright tablets draw the tunnel and portal on a canvas instead (lib/introGL.js)
  *  - on laptop screens ScrollMotion ties the jump to scroll; elsewhere it waits for a tap or swipe
  */
 const LETTERS = ['R', 'U', 'S', 'H'];
@@ -16,6 +18,7 @@ const RINGS = 4;
 const POPS = ['boom', 'wow', 'hype', 'whoosh', 'champions'];
 const OPEN_AT = 1700; // ms: panels split and the tunnel shows
 const DONE_AT = 3500; // ms: everything has landed
+const JUMP = 1000; // ms: length of the jump where it isn't tied to scroll
 const stickers = ['wow', 'hype', 'ball', 'masks', 'boom', 'sparkle'];
 const points = starPoints.map((p) => p.join(',')).join(' ');
 
@@ -60,6 +63,7 @@ export default function Intro() {
     let mx = 0, my = 0, px = 0, py = 0;
     let jumps = [];
     let place = {}, L = 0;
+    let scene = null, jumpAt = 0, stoodIn = false;
 
     // where each wall sits around the camera
     function measure() {
@@ -88,12 +92,46 @@ export default function Intro() {
     const age = () => (skipped ? DONE_AT + performance.now() - born : performance.now() - born);
 
     // land every timed entrance at once
-    function skip() {
-      if (skipped) return;
-      skipped = true;
+    function land() {
       front.getAnimations({ subtree: true }).forEach((a) => {
         if (a instanceof CSSAnimation && a.effect.getComputedTiming().endTime !== Infinity) a.finish();
       });
+    }
+    function skip() {
+      if (skipped) return;
+      skipped = true;
+      land();
+    }
+
+    function landed() {
+      root.classList.remove('intro');
+      jumps.forEach((j) => j.cancel());
+      dropScene();
+    }
+    function dropScene() {
+      root.classList.remove('intro-gl');
+      scene?.destroy();
+      scene = null;
+    }
+
+    // one canvas frame: same timings as the CSS version
+    function paint(now, t) {
+      const pop = Math.min(1, Math.max(0, (t - 1800) / 600));
+      const back = pop < 1 ? 1 + 2.4 * (pop - 1) ** 3 + 1.4 * (pop - 1) ** 2 : 1; // eases in with a small overshoot
+      const boil = pop < 1 || jumping ? 0 : Math.floor(now / 400) % 3;
+      const p = jumping ? Math.min(1, Math.max(0, (now - jumpAt) / JUMP - 0.08) / 0.92) : 0;
+      scene.draw({
+        z,
+        open: t >= OPEN_AT,
+        star: pop > 0 ? (0.3 + 0.7 * back) * [1, 1.015, 0.99][boil] : 0,
+        turn: pop < 1 ? -0.42 * (1 - back) : [0, 0.024, -0.021][boil],
+        lines: t < OPEN_AT ? 0.5 : 0.17 + 0.33 * Math.max(0, 1 - (t - OPEN_AT) / 2000),
+        jitter: [0, 1.4, 3.1, 0.7][Math.floor(now / 125) % 4],
+        hole: p ** 2.2,
+      });
+      // from here the canvas carries the whole backdrop, and the page behind can get ready
+      root.classList.add('intro-gl');
+      if (jumping && p >= 1) landed();
     }
 
     // screens without scroll motion: the intro is an overlay that stays until the visitor opens it
@@ -102,11 +140,11 @@ export default function Intro() {
       jumping = true;
       skip();
       boost = 2600;
-      jumps = portalTracks(front).map(([el, kf, a, b]) => el.animate(kf, { delay: a * 1100, duration: (b - a) * 1100, fill: 'both' }));
-      jumps[0].finished.then(() => {
-        root.classList.remove('intro');
-        jumps.forEach((j) => j.cancel());
-      }, () => {});
+      jumpAt = performance.now();
+      // the canvas opens the portal itself, so only the letters and stickers are animated here
+      const tracks = portalTracks(front, scene ? 2 : 3.4).filter(([el]) => !scene || (el !== front && !el.matches('.in-star')));
+      jumps = tracks.map(([el, kf, a, b]) => el.animate(kf, { delay: a * JUMP, duration: (b - a) * JUMP, fill: 'both' }));
+      if (!scene) jumps[0].finished.then(landed, () => {});
     }
 
     function frame(now) {
@@ -123,7 +161,17 @@ export default function Intro() {
       z += (130 + warp * warp * 4200 + boost) * dt;
       px += (mx - px) * Math.min(1, dt * 5);
       py += (my - py) * Math.min(1, dt * 5);
-      fly();
+      if (scene && !scrolls()) {
+        paint(now, t);
+        stoodIn = true;
+      } else {
+        if (stoodIn) { // the regular tunnel was hidden until now (tablet turned sideways): measure it, don't replay its entrance
+          stoodIn = false;
+          measure();
+          if (t > OPEN_AT) land();
+        }
+        fly();
+      }
       title.style.transform = `perspective(1100px) rotateY(${px * 13}deg) rotateX(${-py * 11}deg)`;
       orbit.style.transform = `translate(${px * 34}px,${py * 26}px)`;
       wake();
@@ -167,6 +215,7 @@ export default function Intro() {
     };
     const onResize = () => {
       measure();
+      if (!jumping) scene?.resize();
       wake();
     };
     const onKey = () => (scrolls() ? skip() : jump());
@@ -182,8 +231,21 @@ export default function Intro() {
     addEventListener('resize', onResize);
     addEventListener('keydown', onKey);
     measure();
+    if (!scrolls() && playing()) {
+      try {
+        scene = createIntroGL(front, introWalls);
+      } catch {
+        scene = null;
+      }
+      scene?.canvas.addEventListener('webglcontextlost', () => {
+        if (!scene) return;
+        dropScene();
+        if (jumping) landed();
+      });
+    }
     wake();
     return () => {
+      dropScene();
       root.classList.remove('intro-ready');
       book.removeEventListener('pointerdown', onDown);
       removeEventListener('pointermove', onMove);

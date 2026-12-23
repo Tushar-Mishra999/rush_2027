@@ -13,9 +13,10 @@ export const starPoints = Array.from({ length: SPIKES * 2 }, (_, i) => {
 
 /*
  * Tracks for jumping through the portal: [element, keyframes, start, end], start/end in 0..1.
+ * `grow` is how large the letters get as they fly past.
  * ScrollMotion ties them to scroll; Intro plays them on a timer where there is no scroll motion.
  */
-export function portalTracks(front) {
+export function portalTracks(front, grow = 3.4) {
   const W = front.clientWidth, H = front.clientHeight;
   const star = front.querySelector('.in-star');
   const rx = star.offsetWidth / 2, ry = star.offsetHeight / 2;
@@ -35,7 +36,7 @@ export function portalTracks(front) {
     tracks.push([el, [
       { transform: 'none', opacity: 1, easing: 'cubic-bezier(.5,0,.8,.6)' },
       { opacity: 1, offset: 0.75 },
-      { transform: `translate(${side * W * 0.42}px,${(i % 2 ? 1 : -1) * H * 0.5}px) rotate(${side * 22}deg) scale(3.4)`, opacity: 0 },
+      { transform: `translate(${side * W * 0.42}px,${(i % 2 ? 1 : -1) * H * 0.5}px) rotate(${side * 22}deg) scale(${grow})`, opacity: 0 },
     ], 0.04 * i, 0.62 + 0.04 * i]);
   });
   front.querySelectorAll('.in-fly').forEach((el) => {

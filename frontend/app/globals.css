@@ -102,7 +102,7 @@ html.intro:not(.motion) .front{touch-action:none} /* a swipe opens the page, it 
 .in-slam,.in-bob{display:block}
 .in-slam{--cx:calc((var(--i) - 1.5)*(25vw - var(--lw)) - 1.4vw);--cy:0px;--s:1.25;margin:0 -50%;
  animation:in-slam .32s var(--out) calc(.2s + var(--d)) both,in-gather .7s cubic-bezier(.6,-.2,.2,1.25) 1.74s forwards}
-@keyframes in-slam{from{transform:translate(var(--cx),var(--cy)) rotate(14deg) scale(3.2);opacity:0}40%{opacity:1}to{transform:translate(var(--cx),var(--cy)) rotate(0) scale(var(--s));opacity:1}}
+@keyframes in-slam{from{transform:translate(var(--cx),var(--cy)) rotate(14deg) scale(var(--slam,3.2));opacity:0}40%{opacity:1}to{transform:translate(var(--cx),var(--cy)) rotate(0) scale(var(--s));opacity:1}}
 @keyframes in-gather{from{transform:translate(var(--cx),var(--cy)) scale(var(--s))}to{transform:none}}
 .in-bob{color:var(--f);-webkit-text-stroke:calc(var(--fs)*.028) var(--k);paint-order:stroke fill;transform:rotate(var(--r0));
  text-shadow:.004em .005em 0 var(--e),.008em .010em 0 var(--e),.012em .015em 0 var(--e),.016em .020em 0 var(--e),.020em .025em 0 var(--e),.024em .030em 0 var(--e),.028em .035em 0 var(--e),.032em .040em 0 var(--e),.036em .045em 0 var(--e),.040em .050em 0 var(--e),.044em .055em 0 var(--e),.048em .060em 0 var(--k),.052em .065em 0 var(--k),.056em .070em 0 var(--k),.060em .075em 0 var(--k),.064em .080em 0 var(--k);
@@ -481,6 +481,18 @@ html:not(.motion) .tl span{left:calc(100% - 54px)}
  .tk-run,.cd-rays,.cd-n b,.tv .scr::before,.tv .play::after,.tv .lab::after,.hs-stage,.hs-stage *,.hs-info *,.pn img,.pn .rays{animation:none!important}
 }
 
+/* phones and upright tablets: lib/introGL.js draws the tunnel, starburst and portal on one canvas */
+.in-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+html.motion .in-gl{display:none}
+html.intro-gl:not(.motion) :is(.in-tunnel,.in-glow,.in-lines){display:none}
+html.intro-gl:not(.motion) .in-star{visibility:hidden}
+html.intro-gl:not(.motion) .in-star svg{animation:none}
+html.intro-gl:not(.motion) .front{background:none}
+html.intro-gl:not(.motion) .in-l,html.intro-gl:not(.motion) .in-fly{will-change:transform,opacity}
+html.intro:not(.motion) .front{--slam:1.9}
+html.intro:not(.motion) .in-col i::before{animation:none}
+html.intro:not(.motion) .grain{display:none}
+
 /* message shown by links that have no address yet (Extras.jsx) */
 .soon{position:fixed;left:50%;bottom:28px;z-index:210;transform:translateX(-50%) rotate(-1.5deg);width:max-content;max-width:calc(100vw - 40px);text-align:center;font-family:var(--font-display),sans-serif;font-size:24px;letter-spacing:1px;line-height:1.15;background:var(--y);border:4px solid var(--k);box-shadow:6px 6px 0 var(--k);padding:10px 20px;pointer-events:none;visibility:hidden}
 .soon.show{visibility:visible;animation:soon .35s cubic-bezier(.2,.9,.3,1.3)}
@@ -502,7 +514,7 @@ html:not(.motion) .tl span{left:calc(100% - 54px)}
  /* opening: a lighter tunnel (fewer, shorter walls), so phones don't run out of graphics memory */
  .in-tunnel{--tl:820px}
  .in-wall[data-ring="2"],.in-wall[data-ring="3"]{display:none}
- .in-col i::before,.cd-rays,.hs-rays,.pn .rays{animation:none}
+ .in-col i::before,.cd-rays,.hs-rays,.pn .rays,.pn img.ph{animation:none!important}
  .in-sub b{font-size:clamp(20px,7vw,30px);padding:4px 18px}
  .grain{inset:0;mix-blend-mode:normal;opacity:.04}
  .pn .bw{display:none}.pn .col{clip-path:none}
