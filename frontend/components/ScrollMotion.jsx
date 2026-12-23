@@ -52,7 +52,7 @@ export default function ScrollMotion() {
       anims = [];
       const evTrack = document.querySelector('.ev-track');
       const strip = document.querySelector('.strip');
-      const on = !rm.matches && innerHeight <= 1300 && innerWidth > 900 && !!Element.prototype.animate;
+      const on = !rm.matches && innerHeight <= 1300 && innerHeight > 500 && innerWidth > 900 && !!Element.prototype.animate;
       root.classList.toggle('motion', on);
       if (!on) {
         evTrack.style.height = '';

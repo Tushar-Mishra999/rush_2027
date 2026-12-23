@@ -17,7 +17,7 @@ export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#
 // from the very first frame instead of appearing once the page has loaded.
 // Must match the check in components/ScrollMotion.jsx. `intro` plays the opening as an
 // overlay on screens that don't get scroll motion (see components/Intro.jsx).
-const motionBoot = `try{var m=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(m&&!location.hash)document.documentElement.classList.add('intro');if(m&&innerHeight<=1300&&innerWidth>900&&Element.prototype.animate)document.documentElement.classList.add('motion')}catch(e){}`;
+const motionBoot = `try{var m=!matchMedia('(prefers-reduced-motion: reduce)').matches;if(m&&!location.hash)document.documentElement.classList.add('intro');if(m&&innerHeight<=1300&&innerHeight>500&&innerWidth>900&&Element.prototype.animate)document.documentElement.classList.add('motion')}catch(e){}`;
 
 export default function RootLayout({ children }) {
   return (

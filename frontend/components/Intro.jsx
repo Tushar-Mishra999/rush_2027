@@ -64,7 +64,8 @@ export default function Intro() {
 
     // where each wall sits around the camera
     function measure() {
-      const side = tunnel.querySelector('.left'), floor = tunnel.querySelector('.floor');
+      // ring 0 is always shown; phones hide the far rings (globals.css, "PHONES")
+      const side = tunnel.querySelector('.left[data-ring="0"]'), floor = tunnel.querySelector('.floor[data-ring="0"]');
       const w = floor.offsetWidth / 2, h = side.offsetHeight / 2;
       L = side.offsetWidth - 2;
       place = {
