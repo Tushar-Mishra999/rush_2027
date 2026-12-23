@@ -1,3 +1,4 @@
+import { asset, photo } from '@/lib/assets';
 import { starPoints } from '@/lib/introPortal';
 
 /*
@@ -68,6 +69,7 @@ const photoOf = (src) => new Promise((done) => {
   const img = new Image();
   img.onload = () => done(img);
   img.onerror = () => done(null);
+  img.crossOrigin = 'anonymous'; // needed when the pictures come from an outside host
   img.src = src;
 });
 
@@ -301,10 +303,10 @@ export function createIntroGL(front, walls) {
   }
 
   const list = Object.values(walls).flat();
-  const need = [...new Set(list.map((p) => (p.sticker ? `${p.sticker}` : `photos/${p.photo}`)))];
-  Promise.all(need.map((n) => photoOf(`/assets/${n}.webp`))).then((imgs) => {
+  const need = [...new Set(list.map((p) => p.sticker || p.photo))];
+  Promise.all(need.map((n) => photoOf(list.some((p) => p.photo === n) ? photo(n, 480) : asset(`${n}.webp`)))).then((imgs) => {
     if (dead) return;
-    pics = Object.fromEntries(need.map((n, i) => [n.replace('photos/', ''), imgs[i]]));
+    pics = Object.fromEntries(need.map((n, i) => [n, imgs[i]]));
     paintAll();
   });
 

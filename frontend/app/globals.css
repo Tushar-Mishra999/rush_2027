@@ -7,8 +7,8 @@ a{color:inherit}
 img{display:block;max-width:100%}
 .bang{font-family:var(--font-display),sans-serif;font-weight:400;letter-spacing:1px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
-.grain{position:fixed;inset:-50%;z-index:999;pointer-events:none;background:url(/assets/grain.png);opacity:.07;mix-blend-mode:multiply}
-.burst{background:#4DB7FE url(/assets/burst.jpg) center/cover no-repeat}
+.grain{position:fixed;inset:-50%;z-index:999;pointer-events:none;background:var(--grain);opacity:.07;mix-blend-mode:multiply}
+.burst{background:#4DB7FE var(--burst) center/cover no-repeat}
 .dots{background-image:radial-gradient(rgba(17,17,17,.16) 1.2px,transparent 1.6px);background-size:7px 7px}
 .ink{-webkit-text-stroke:2px var(--k);paint-order:stroke fill;text-shadow:4px 4px 0 var(--k)}
 .caption{display:inline-block;background:var(--y);border:3px solid var(--k);padding:6px 14px;font-weight:700;font-style:italic;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
@@ -489,6 +489,7 @@ html.intro-gl:not(.motion) .in-star{visibility:hidden}
 html.intro-gl:not(.motion) .in-star svg{animation:none}
 html.intro-gl:not(.motion) .front{background:none}
 html.intro-gl:not(.motion) .in-l,html.intro-gl:not(.motion) .in-fly{will-change:transform,opacity}
+html.intro:not(.motion):not(.intro-dom) .in-tunnel{display:none} /* so its pictures aren't fetched; intro-dom = no canvas available */
 html.intro:not(.motion) .front{--slam:1.9}
 html.intro:not(.motion) .in-col i::before{animation:none}
 html.intro:not(.motion) .grain{display:none}
@@ -516,7 +517,8 @@ html.intro:not(.motion) .grain{display:none}
  .in-wall[data-ring="2"],.in-wall[data-ring="3"]{display:none}
  .in-col i::before,.cd-rays,.hs-rays,.pn .rays,.pn img.ph{animation:none!important}
  .in-sub b{font-size:clamp(20px,7vw,30px);padding:4px 18px}
- .grain{inset:0;mix-blend-mode:normal;opacity:.04}
+ .grain{display:none}
+ .burst,.ev-stage.burst::before{--burst:var(--burst-s)} /* a smaller copy of the starburst */
  .pn .bw{display:none}.pn .col{clip-path:none}
 
  /* stickers shrink so they stop covering the headings */
@@ -527,7 +529,7 @@ html.intro:not(.motion) .grain{display:none}
 
  /* the starburst picture belongs to the top of the long events list, not stretched down all of it */
  .ev-stage.burst{position:relative;isolation:isolate;background:#8ed0ff}
- .ev-stage.burst::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:900px;background:url(/assets/burst.jpg) center/cover;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+ .ev-stage.burst::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:900px;background:var(--burst) center/cover;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
 
  .tv{padding:12px 12px 44px}
  .tv .lab{left:18px;font-size:16px;letter-spacing:1px}.tv .knobs{right:18px}

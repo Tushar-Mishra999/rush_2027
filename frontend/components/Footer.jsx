@@ -1,4 +1,5 @@
 import { site, navLinks } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 export default function Footer() {
   return (
@@ -7,7 +8,7 @@ export default function Footer() {
         <span className="tbc">TO BE CONTINUED...</span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 30, marginTop: 40 }}>
           <div>
-            <img src="/assets/logo.webp" alt="RUSH logo" style={{ width: 100 }} />
+            <img src={asset('logo.webp')} loading="lazy" alt="RUSH logo" style={{ width: 100 }} />
             <p style={{ fontSize: 15, lineHeight: 1.55, margin: '10px 0 0' }}>
               RUSH {site.volume}, {site.theme}. Every great story begins with a blank page.
             </p>

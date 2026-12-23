@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { introWalls } from '@/config/site';
 import { createIntroGL } from '@/lib/introGL';
 import { portalTracks, starPoints } from '@/lib/introPortal';
+import { asset, photoSet } from '@/lib/assets';
 
 /*
  * The opening. Four comic panels slam in spelling R-U-S-H, split apart onto a moving
@@ -32,7 +33,7 @@ function Wall({ ring, side, panels }) {
           style={{ '--tint': p.tint, clipPath: `polygon(${p.quad.split(' ').map((q) => q.split(',').map((n) => `${n}%`).join(' ')).join(',')})` }}
         >
           <div className="in-pic" style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}>
-            {p.sticker ? <img className="st" src={`/assets/${p.sticker}.webp`} alt="" /> : <img className="ph" src={`/assets/photos/${p.photo}.webp`} alt="" />}
+            {p.sticker ? <img className="st" src={asset(`${p.sticker}.webp`)} loading="lazy" alt="" /> : <img className="ph" {...photoSet(p.photo, '600px')} loading="lazy" alt="" />}
           </div>
         </div>
       ))}
@@ -194,7 +195,7 @@ export default function Intro() {
       if (age() < DONE_AT) return skip();
       if (e.target.closest('button')) return;
       const img = new Image();
-      img.src = `/assets/${POPS[n++ % POPS.length]}.webp`;
+      img.src = asset(`${POPS[n++ % POPS.length]}.webp`);
       img.alt = '';
       img.className = 'in-pow';
       img.style.left = `${e.clientX}px`;
@@ -230,22 +231,25 @@ export default function Intro() {
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     addEventListener('keydown', onKey);
-    measure();
     if (!scrolls() && playing()) {
       try {
         scene = createIntroGL(front, introWalls);
       } catch {
         scene = null;
       }
+      if (!scene) root.classList.add('intro-dom'); // no canvas here: show the regular tunnel
       scene?.canvas.addEventListener('webglcontextlost', () => {
         if (!scene) return;
         dropScene();
+        root.classList.add('intro-dom');
         if (jumping) landed();
       });
     }
+    measure();
     wake();
     return () => {
       dropScene();
+      root.classList.remove('intro-dom');
       root.classList.remove('intro-ready');
       book.removeEventListener('pointerdown', onDown);
       removeEventListener('pointermove', onMove);
@@ -296,7 +300,7 @@ export default function Intro() {
           <div className="in-orbit" aria-hidden="true">
             {stickers.map((s, i) => (
               <div key={s} className={`in-stk in-fly s${i}`} style={{ '--i': i }}>
-                <div><img src={`/assets/${s}.webp`} alt="" /></div>
+                <div><img src={asset(`${s}.webp`)} alt="" /></div>
               </div>
             ))}
           </div>

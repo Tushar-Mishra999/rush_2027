@@ -1,4 +1,5 @@
 import { site, navLinks } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 // Hidden until the opening sequence is scrolled past (ScrollMotion toggles `.show`).
 export default function Nav() {
@@ -6,7 +7,7 @@ export default function Nav() {
     <nav className="top" id="nav">
       <div className="wrap">
         <a href="#top" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-          <img src="/assets/logo.webp" alt="RUSH logo" style={{ width: 52, height: 52, objectFit: 'contain' }} />
+          <img src={asset('logo.webp')} alt="RUSH logo" style={{ width: 52, height: 52, objectFit: 'contain' }} />
           <span className="bang" style={{ fontSize: 23, color: 'var(--r)' }}>{site.volume.toUpperCase()}</span>
         </a>
         <div className="links">

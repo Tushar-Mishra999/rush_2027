@@ -1,4 +1,5 @@
 import { powerStats } from '@/config/site';
+import { asset, photoSet } from '@/lib/assets';
 
 export default function Origin() {
   return (
@@ -7,7 +8,7 @@ export default function Origin() {
         <div className="origin-row">
           <div className="card slam">
             <div className="ph">
-              <img src="/assets/photos/guitar-projection.webp" alt="Guitarist performing in front of a projection at RUSH" />
+              <img {...photoSet('guitar-projection', '(max-width:900px) 72vw, 360px')} loading="lazy" alt="Guitarist performing in front of a projection at RUSH" />
             </div>
             <h3>RUSH · POWER LEVEL</h3>
             {powerStats.map((s) => (
@@ -37,7 +38,7 @@ export default function Origin() {
         <div className="tvrow">
           <div className="tv slam">
             <div className="scr">
-              <img src="/assets/photos/dj.webp" alt="Still from a past RUSH proshow" />
+              <img {...photoSet('dj', '(max-width:900px) 72vw, 1100px')} loading="lazy" alt="Still from a past RUSH proshow" />
               <div className="play" aria-hidden="true" />
             </div>
             <span className="lab">THEME FILM · COMING SOON</span>
@@ -45,8 +46,8 @@ export default function Origin() {
           </div>
         </div>
       </div>
-      <img className="px" src="/assets/sparkle.webp" alt="" aria-hidden="true" style={{ position: 'absolute', left: '2%', top: 120, width: 90 }} />
-      <img className="px" src="/assets/boom.webp" alt="" aria-hidden="true" style={{ position: 'absolute', right: '3%', top: 40, width: 170, rotate: '10deg' }} />
+      <img className="px" src={asset('sparkle.webp')} loading="lazy" alt="" aria-hidden="true" style={{ position: 'absolute', left: '2%', top: 120, width: 90 }} />
+      <img className="px" src={asset('boom.webp')} loading="lazy" alt="" aria-hidden="true" style={{ position: 'absolute', right: '3%', top: 40, width: 170, rotate: '10deg' }} />
     </section>
   );
 }

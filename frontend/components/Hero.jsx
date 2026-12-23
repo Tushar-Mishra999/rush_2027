@@ -1,6 +1,7 @@
 import { CoverCountdown } from '@/components/Countdown';
 import Intro from '@/components/Intro';
 import { site } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 const coverStickers = [
   { src: 'wow', x: '-370px', y: '-27vh', r: '-12deg', w: 190 },
@@ -21,7 +22,8 @@ export default function Hero() {
               <img
                 key={s.src}
                 className="stk"
-                src={`/assets/${s.src}.webp`}
+                src={asset(`${s.src}.webp`)}
+                loading="lazy"
                 alt=""
                 aria-hidden="true"
                 style={{ '--x': s.x, '--y0': s.y, '--r': s.r, width: s.w }}
@@ -37,7 +39,7 @@ export default function Hero() {
             <div className="cl barcode"><i />RUSH-012 · {site.dates.label.toUpperCase()}</div>
             <CoverCountdown />
             <div className="hero-col">
-              <img className="hero-logo" src="/assets/logo.webp" alt="RUSH" />
+              <img className="hero-logo" src={asset('logo.webp')} fetchPriority="high" alt="RUSH" />
               <div className="badge">
                 <span style={{ color: 'var(--r)' }}>COMIC</span>
                 <span style={{ color: 'var(--b)', marginLeft: 12 }}>VERSE</span>
