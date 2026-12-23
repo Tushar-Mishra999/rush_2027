@@ -49,6 +49,21 @@ export default function Extras() {
     offs.push(() => { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); cancelAnimationFrame(raf); });
     tick();
 
+    // links still set to '#' in config/site.js: say so, instead of throwing the visitor to the top
+    const soon = document.querySelector('.soon');
+    let hide = 0;
+    const onSoon = (e) => {
+      const a = e.target.closest('a');
+      if (!a || a.getAttribute('href') !== '#') return;
+      e.preventDefault();
+      soon.textContent = a.dataset.soon || 'Registrations opening soon!';
+      soon.classList.add('show');
+      clearTimeout(hide);
+      hide = setTimeout(() => soon.classList.remove('show'), 2600);
+    };
+    document.addEventListener('click', onSoon);
+    offs.push(() => { document.removeEventListener('click', onSoon); clearTimeout(hide); });
+
     if (!calm) {
       // numbers count up, bars fill, the first time they are seen
       const count = (el) => {
@@ -113,5 +128,5 @@ export default function Extras() {
     return () => offs.forEach((f) => f());
   }, []);
 
-  return null;
+  return <div className="soon" role="status" />;
 }

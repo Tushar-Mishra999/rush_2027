@@ -9,14 +9,13 @@ import { portalTracks, starPoints } from '@/lib/introPortal';
  * tunnel of fest photos, and a starburst portal leads through to the cover page.
  *  - the timed part is plain CSS (globals.css, "OPENING"), so it starts before the JS loads
  *  - this component flies the tunnel, follows the cursor and handles skipping
- *  - on laptop screens ScrollMotion ties the jump to scroll; elsewhere it plays by itself
+ *  - on laptop screens ScrollMotion ties the jump to scroll; elsewhere it waits for a tap or swipe
  */
 const LETTERS = ['R', 'U', 'S', 'H'];
 const RINGS = 4;
 const POPS = ['boom', 'wow', 'hype', 'whoosh', 'champions'];
 const OPEN_AT = 1700; // ms: panels split and the tunnel shows
 const DONE_AT = 3500; // ms: everything has landed
-const AUTO_AT = 5000; // ms: jump by itself where there is no scroll motion
 const stickers = ['wow', 'hype', 'ball', 'masks', 'boom', 'sparkle'];
 const points = starPoints.map((p) => p.join(',')).join(' ');
 
@@ -97,7 +96,7 @@ export default function Intro() {
       });
     }
 
-    // screens without scroll motion: the intro is an overlay that opens by itself
+    // screens without scroll motion: the intro is an overlay that stays until the visitor opens it
     function jump() {
       if (jumping || scrolls() || !playing()) return;
       jumping = true;
@@ -115,7 +114,6 @@ export default function Intro() {
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
       last = now;
       const t = age();
-      if (!scrolls() && t > AUTO_AT) jump();
       // cruise speed, plus a warp when the panels split, plus whatever the scroll adds
       const warp = t < OPEN_AT ? 1 : Math.max(0, 1 - (t - OPEN_AT) / 1900);
       const moved = scrollY - oldY;
@@ -174,7 +172,10 @@ export default function Intro() {
     const onKey = () => (scrolls() ? skip() : jump());
 
     if (scrollY > 4 || location.hash) skip();
-    if (!scrolls() && skipped) root.classList.remove('intro');
+    // on a very slow connection the CSS safety net may already have put the opening away: leave it away
+    const bailed = !scrolls() && getComputedStyle(book).visibility === 'hidden';
+    if (!scrolls() && (skipped || bailed)) root.classList.remove('intro');
+    root.classList.add('intro-ready'); // the script is running, so the safety net can stand down
     book.addEventListener('pointerdown', onDown);
     addEventListener('pointermove', onMove, { passive: true });
     addEventListener('scroll', onScroll, { passive: true });
@@ -183,6 +184,7 @@ export default function Intro() {
     measure();
     wake();
     return () => {
+      root.classList.remove('intro-ready');
       book.removeEventListener('pointerdown', onDown);
       removeEventListener('pointermove', onMove);
       removeEventListener('scroll', onScroll);

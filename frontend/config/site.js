@@ -18,6 +18,7 @@ export const site = {
     icsStart: '20270204',
     icsEnd: '20270207',
   },
+  // Paste the real addresses here. While a link is '#', tapping it shows a "coming soon" message.
   links: {
     register: '#',
     ambassador: '#',
@@ -175,7 +176,7 @@ export const faqs = [
   { q: 'When is it?', a: '4-6 February 2027.' },
   { q: 'Who can take part?', a: 'UG and PG students from any recognised college or university in India.' },
   { q: 'How do I register?', a: 'Hit Register at the top of the page. Every event has its own page with rules and team size.' },
-  { q: 'Is there a registration fee?', a: '[FEE DETAILS]' },
+  { q: 'Is there a registration fee?', a: 'Fee details will be announced soon.' },
   { q: 'Will accommodation be provided?', a: 'Yes, limited accommodation for outstation participants, based on prior registration and availability.' },
   { q: 'Where is it held?', a: 'On the IIM Ranchi campus and selected venues in Ranchi. Exact details go to registered participants.' },
   { q: 'Do I get a certificate?', a: 'Everyone gets an e-certificate. Winners get merit certificates and prizes.' },

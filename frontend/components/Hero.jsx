@@ -45,7 +45,7 @@ export default function Hero() {
               <div className="hero-rise" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
                 <p className="tag">{site.tagline}</p>
                 <div className="ctas">
-                  <a className="btn" href={site.links.ambassador} style={{ background: 'var(--g)' }}>Campus Ambassador</a>
+                  <a className="btn" href={site.links.ambassador} data-soon="Campus Ambassador details coming soon!" style={{ background: 'var(--g)' }}>Campus Ambassador</a>
                   <a className="btn main" href={site.links.register}>Register Now</a>
                   <a className="btn" href="#events" style={{ background: '#fff' }}>Explore Events</a>
                 </div>
