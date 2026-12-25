@@ -1,0 +1,78 @@
+# Deploy the backend to the Lightsail server on every push to main that touches it.
+#
+# Needs one repository secret, LIGHTSAIL_SSH_KEY: the deploy key that
+# deploy/lightsail-setup.sh prints on the server. That key can only run
+# /usr/local/bin/rush-deploy there (pull main, reinstall deps if needed, restart).
+# The job fails unless the server reports the pushed commit running afterwards.
+# Check by hand any time:  http://13.206.17.12/api/version
+
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  LIGHTSAIL_HOST: 13.206.17.12
+  LIGHTSAIL_USER: ubuntu
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the deploy key is set
+        env:
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "::error::Add the LIGHTSAIL_SSH_KEY secret (printed by deploy/lightsail-setup.sh on the server)."
+            exit 1
+          fi
+
+      - name: Deploy to Lightsail
+        env:
+          SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # the server's identity, pinned from Lightsail (protects against a fake server)
+          cat > ~/.ssh/known_hosts <<EOF
+          $LIGHTSAIL_HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICXM97j5d0cKbCmwxmlV2+gibKsofjMJO+h38EbYSzUT
+          $LIGHTSAIL_HOST ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBE485WqK7Q3bSIzW6Fm3c9Zoxu8pVyHPzaQ4CSD6BS8HR8CxsyCwyYs7tC9EjRnm5JD+ZmfaVuSk0IGbaxMkmX8=
+          EOF
+
+          # the key is locked to rush-deploy on the server, so no command is sent
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            "$LIGHTSAIL_USER@$LIGHTSAIL_HOST" | tee deploy.out
+
+          deployed="$(sed -n 's/^DEPLOYED_COMMIT=//p' deploy.out | tail -1)"
+          echo "Pushed:  $GITHUB_SHA"
+          echo "Running: ${deployed:-unknown}"
+          if [ "$deployed" != "$GITHUB_SHA" ]; then
+            # a newer push may already be live; anything else is a failed deploy
+            main_now="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)"
+            if [ -n "$deployed" ] && [ "$deployed" = "$main_now" ]; then
+              echo "::notice::A newer commit on main ($deployed) is live."
+            else
+              echo "::error::The server isn't running $GITHUB_SHA after the deploy."
+              exit 1
+            fi
+          fi
+          echo "::notice::Live on Lightsail: ${deployed:0:7}"
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
