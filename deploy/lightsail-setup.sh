@@ -13,6 +13,8 @@
 #   5. Puts Nginx in front of it for api.rush.iimranchi.ac.in (and the raw IP)
 #   6. Turns on the server firewall (SSH + web only)
 #   7. Gets a free HTTPS certificate, but only once the DNS record points here
+#   8. Turns on auto-deploy: every minute the server checks GitHub and deploys new commits
+#      (deploy/auto-update.sh). See what's running at http://<server>/api/version
 #
 # Safe to run again: it updates the code and skips steps that are already done.
 
@@ -28,6 +30,7 @@ APP_DIR="${APP_HOME}/rush_2027"
 PORT="${PORT:-5000}"
 NODE_MAJOR="${NODE_MAJOR:-24}"     # the Supabase client needs Node 22 or newer
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"   # optional: expiry notices from Let's Encrypt
+AUTO_DEPLOY="${AUTO_DEPLOY:-yes}"    # set to "no" to deploy only by re-running this script
 
 step() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m    %s\033[0m\n' "$*"; }
@@ -41,10 +44,10 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a   # Ubuntu 24.04: restart services without asking
 
-step "1/7 Installing system packages"
+step "1/8 Installing system packages"
 apt-get update -y
 apt-get upgrade -y
-apt-get install -y ca-certificates curl git nginx certbot python3-certbot-nginx ufw
+apt-get install -y ca-certificates curl git nginx certbot python3-certbot-nginx ufw cron
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt "$NODE_MAJOR" ]; then
   curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" -o /tmp/nodesource_setup.sh
   bash /tmp/nodesource_setup.sh
@@ -53,7 +56,7 @@ fi
 command -v pm2 >/dev/null || npm install -g pm2
 ok "node $(node -v), npm $(npm -v), pm2 $(pm2 -v 2>/dev/null | tail -1)"
 
-step "2/7 Getting the code (${BRANCH})"
+step "2/8 Getting the code (${BRANCH})"
 if [ -d "${APP_DIR}/.git" ]; then
   as_app "cd '${APP_DIR}' && git fetch --quiet origin '${BRANCH}' && git checkout --quiet '${BRANCH}' && git reset --quiet --hard 'origin/${BRANCH}'"
 else
@@ -72,7 +75,7 @@ if ! deps_ok; then
 fi
 ok "code at ${APP_DIR} ($(as_app "cd '${APP_DIR}' && git log --oneline -1"))"
 
-step "3/7 Backend settings (backend/.env)"
+step "3/8 Backend settings (backend/.env)"
 ENV_FILE="${APP_DIR}/backend/.env"
 if [ ! -f "$ENV_FILE" ]; then
   cat > "$ENV_FILE" <<EOF
@@ -91,7 +94,7 @@ else
 fi
 chmod 600 "$ENV_FILE"
 
-step "4/7 Running the backend with PM2"
+step "4/8 Running the backend with PM2"
 if as_app "pm2 describe rush-backend >/dev/null 2>&1"; then
   as_app "cd '${APP_DIR}/backend' && pm2 restart rush-backend --update-env"
 else
@@ -109,7 +112,7 @@ else
   warn "backend isn't answering yet - check: pm2 logs rush-backend"
 fi
 
-step "5/7 Nginx in front of the backend"
+step "5/8 Nginx in front of the backend"
 SITE=/etc/nginx/sites-available/rush-backend
 if ! grep -q "ssl_certificate" "$SITE" 2>/dev/null; then
   PUBLIC_IP="$(curl -fsS -4 --max-time 5 https://checkip.amazonaws.com || true)"
@@ -143,13 +146,13 @@ systemctl enable --now nginx >/dev/null
 systemctl reload nginx
 ok "Nginx forwards ${DOMAIN} to the backend"
 
-step "6/7 Server firewall"
+step "6/8 Server firewall"
 ufw allow OpenSSH >/dev/null
 ufw allow 'Nginx Full' >/dev/null
 ufw --force enable >/dev/null
 ok "$(ufw status | head -1) - SSH and web only"
 
-step "7/7 HTTPS for ${DOMAIN}"
+step "7/8 HTTPS for ${DOMAIN}"
 MY_IP="$(curl -fsS -4 --max-time 5 https://checkip.amazonaws.com || true)"
 DNS_IP="$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)"
 if [ -n "$MY_IP" ] && [ "$DNS_IP" = "$MY_IP" ]; then
@@ -161,8 +164,27 @@ else
   warn "Once college IT adds the DNS record, run this script again to get HTTPS."
 fi
 
+step "8/8 Auto-deploy from GitHub (${BRANCH})"
+UPDATER="${APP_DIR}/deploy/auto-update.sh"
+CRON_LINE="* * * * * [ -f ${UPDATER} ] && BRANCH=${BRANCH} bash ${UPDATER} >> ${APP_HOME}/deploy.log 2>&1"
+CURRENT_CRON="$(crontab -u "$APP_USER" -l 2>/dev/null | grep -v 'auto-update.sh' || true)"
+if [ "$AUTO_DEPLOY" = "yes" ]; then
+  printf '%s\n%s\n' "$CURRENT_CRON" "$CRON_LINE" | sed '/^$/d' | crontab -u "$APP_USER" -
+  systemctl enable --now cron >/dev/null 2>&1 || true
+  if [ -f "$UPDATER" ]; then
+    ok "on: new commits on ${BRANCH} go live within about a minute (log: ~/deploy.log)"
+  else
+    warn "scheduled, but ${BRANCH} doesn't have deploy/auto-update.sh yet - it starts once that file is on ${BRANCH}"
+  fi
+else
+  printf '%s\n' "$CURRENT_CRON" | sed '/^$/d' | crontab -u "$APP_USER" -
+  ok "off (AUTO_DEPLOY=no): re-run this script to deploy"
+fi
+
 step "Done"
 echo "  Health check:  http://${MY_IP:-<server-ip>}/api/health"
+echo "  Running code:  http://${MY_IP:-<server-ip>}/api/version"
 echo "  Logs:          pm2 logs rush-backend"
 echo "  Settings:      nano ${ENV_FILE}   then   pm2 restart rush-backend"
-echo "  Update code:   run this script again"
+echo "  Update code:   automatic within a minute of a push (or run this script again)"
+echo "  Deploy log:    tail -f ${APP_HOME}/deploy.log"
