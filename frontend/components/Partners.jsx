@@ -1,4 +1,5 @@
 import { site, partnerStats, pastSponsors } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 export default function Partners() {
   return (
@@ -31,8 +32,8 @@ export default function Partners() {
           </div>
         </div>
       </div>
-      <img className="px pt-stk" src="/assets/masks.webp" alt="" aria-hidden="true" />
-      <img className="px pt-stk two" src="/assets/hype.webp" alt="" aria-hidden="true" />
+      <img className="px pt-stk" src={asset('masks.webp')} loading="lazy" alt="" aria-hidden="true" />
+      <img className="px pt-stk two" src={asset('hype.webp')} loading="lazy" alt="" aria-hidden="true" />
     </section>
   );
 }

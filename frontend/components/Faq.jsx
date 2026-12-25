@@ -1,4 +1,5 @@
 import { faqs } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 export default function Faq() {
   return (
@@ -15,7 +16,7 @@ export default function Faq() {
           ))}
         </div>
       </div>
-      <img className="px" src="/assets/arrow.webp" alt="" aria-hidden="true" style={{ position: 'absolute', left: '2%', top: 40, width: 110 }} />
+      <img className="px" src={asset('arrow.webp')} loading="lazy" alt="" aria-hidden="true" style={{ position: 'absolute', left: '2%', top: 40, width: 110 }} />
     </section>
   );
 }

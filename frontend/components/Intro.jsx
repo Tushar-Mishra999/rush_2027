@@ -2,21 +2,24 @@
 
 import { useEffect, useRef } from 'react';
 import { introWalls } from '@/config/site';
+import { createIntroGL } from '@/lib/introGL';
 import { portalTracks, starPoints } from '@/lib/introPortal';
+import { asset, photoSet } from '@/lib/assets';
 
 /*
  * The opening. Four comic panels slam in spelling R-U-S-H, split apart onto a moving
  * tunnel of fest photos, and a starburst portal leads through to the cover page.
  *  - the timed part is plain CSS (globals.css, "OPENING"), so it starts before the JS loads
  *  - this component flies the tunnel, follows the cursor and handles skipping
- *  - on laptop screens ScrollMotion ties the jump to scroll; elsewhere it plays by itself
+ *  - phones and upright tablets draw the tunnel and portal on a canvas instead (lib/introGL.js)
+ *  - on laptop screens ScrollMotion ties the jump to scroll; elsewhere it waits for a tap or swipe
  */
 const LETTERS = ['R', 'U', 'S', 'H'];
 const RINGS = 4;
 const POPS = ['boom', 'wow', 'hype', 'whoosh', 'champions'];
 const OPEN_AT = 1700; // ms: panels split and the tunnel shows
 const DONE_AT = 3500; // ms: everything has landed
-const AUTO_AT = 5000; // ms: jump by itself where there is no scroll motion
+const JUMP = 1000; // ms: length of the jump where it isn't tied to scroll
 const stickers = ['wow', 'hype', 'ball', 'masks', 'boom', 'sparkle'];
 const points = starPoints.map((p) => p.join(',')).join(' ');
 
@@ -30,7 +33,7 @@ function Wall({ ring, side, panels }) {
           style={{ '--tint': p.tint, clipPath: `polygon(${p.quad.split(' ').map((q) => q.split(',').map((n) => `${n}%`).join(' ')).join(',')})` }}
         >
           <div className="in-pic" style={{ left: `${p.box[0]}%`, top: `${p.box[1]}%`, width: `${p.box[2]}%`, height: `${p.box[3]}%` }}>
-            {p.sticker ? <img className="st" src={`/assets/${p.sticker}.webp`} alt="" /> : <img className="ph" src={`/assets/photos/${p.photo}.webp`} alt="" />}
+            {p.sticker ? <img className="st" src={asset(`${p.sticker}.webp`)} loading="lazy" alt="" /> : <img className="ph" {...photoSet(p.photo, '600px')} loading="lazy" alt="" />}
           </div>
         </div>
       ))}
@@ -61,6 +64,7 @@ export default function Intro() {
     let mx = 0, my = 0, px = 0, py = 0;
     let jumps = [];
     let place = {}, L = 0;
+    let scene = null, jumpAt = 0, stoodIn = false;
 
     // where each wall sits around the camera
     function measure() {
@@ -89,25 +93,59 @@ export default function Intro() {
     const age = () => (skipped ? DONE_AT + performance.now() - born : performance.now() - born);
 
     // land every timed entrance at once
-    function skip() {
-      if (skipped) return;
-      skipped = true;
+    function land() {
       front.getAnimations({ subtree: true }).forEach((a) => {
         if (a instanceof CSSAnimation && a.effect.getComputedTiming().endTime !== Infinity) a.finish();
       });
     }
+    function skip() {
+      if (skipped) return;
+      skipped = true;
+      land();
+    }
 
-    // screens without scroll motion: the intro is an overlay that opens by itself
+    function landed() {
+      root.classList.remove('intro');
+      jumps.forEach((j) => j.cancel());
+      dropScene();
+    }
+    function dropScene() {
+      root.classList.remove('intro-gl');
+      scene?.destroy();
+      scene = null;
+    }
+
+    // one canvas frame: same timings as the CSS version
+    function paint(now, t) {
+      const pop = Math.min(1, Math.max(0, (t - 1800) / 600));
+      const back = pop < 1 ? 1 + 2.4 * (pop - 1) ** 3 + 1.4 * (pop - 1) ** 2 : 1; // eases in with a small overshoot
+      const boil = pop < 1 || jumping ? 0 : Math.floor(now / 400) % 3;
+      const p = jumping ? Math.min(1, Math.max(0, (now - jumpAt) / JUMP - 0.08) / 0.92) : 0;
+      scene.draw({
+        z,
+        open: t >= OPEN_AT,
+        star: pop > 0 ? (0.3 + 0.7 * back) * [1, 1.015, 0.99][boil] : 0,
+        turn: pop < 1 ? -0.42 * (1 - back) : [0, 0.024, -0.021][boil],
+        lines: t < OPEN_AT ? 0.5 : 0.17 + 0.33 * Math.max(0, 1 - (t - OPEN_AT) / 2000),
+        jitter: [0, 1.4, 3.1, 0.7][Math.floor(now / 125) % 4],
+        hole: p ** 2.2,
+      });
+      // from here the canvas carries the whole backdrop, and the page behind can get ready
+      root.classList.add('intro-gl');
+      if (jumping && p >= 1) landed();
+    }
+
+    // screens without scroll motion: the intro is an overlay that stays until the visitor opens it
     function jump() {
       if (jumping || scrolls() || !playing()) return;
       jumping = true;
       skip();
       boost = 2600;
-      jumps = portalTracks(front).map(([el, kf, a, b]) => el.animate(kf, { delay: a * 1100, duration: (b - a) * 1100, fill: 'both' }));
-      jumps[0].finished.then(() => {
-        root.classList.remove('intro');
-        jumps.forEach((j) => j.cancel());
-      }, () => {});
+      jumpAt = performance.now();
+      // the canvas opens the portal itself, so only the letters and stickers are animated here
+      const tracks = portalTracks(front, scene ? 2 : 3.4).filter(([el]) => !scene || (el !== front && !el.matches('.in-star')));
+      jumps = tracks.map(([el, kf, a, b]) => el.animate(kf, { delay: a * JUMP, duration: (b - a) * JUMP, fill: 'both' }));
+      if (!scene) jumps[0].finished.then(landed, () => {});
     }
 
     function frame(now) {
@@ -115,7 +153,6 @@ export default function Intro() {
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
       last = now;
       const t = age();
-      if (!scrolls() && t > AUTO_AT) jump();
       // cruise speed, plus a warp when the panels split, plus whatever the scroll adds
       const warp = t < OPEN_AT ? 1 : Math.max(0, 1 - (t - OPEN_AT) / 1900);
       const moved = scrollY - oldY;
@@ -125,7 +162,17 @@ export default function Intro() {
       z += (130 + warp * warp * 4200 + boost) * dt;
       px += (mx - px) * Math.min(1, dt * 5);
       py += (my - py) * Math.min(1, dt * 5);
-      fly();
+      if (scene && !scrolls()) {
+        paint(now, t);
+        stoodIn = true;
+      } else {
+        if (stoodIn) { // the regular tunnel was hidden until now (tablet turned sideways): measure it, don't replay its entrance
+          stoodIn = false;
+          measure();
+          if (t > OPEN_AT) land();
+        }
+        fly();
+      }
       title.style.transform = `perspective(1100px) rotateY(${px * 13}deg) rotateX(${-py * 11}deg)`;
       orbit.style.transform = `translate(${px * 34}px,${py * 26}px)`;
       wake();
@@ -148,7 +195,7 @@ export default function Intro() {
       if (age() < DONE_AT) return skip();
       if (e.target.closest('button')) return;
       const img = new Image();
-      img.src = `/assets/${POPS[n++ % POPS.length]}.webp`;
+      img.src = asset(`${POPS[n++ % POPS.length]}.webp`);
       img.alt = '';
       img.className = 'in-pow';
       img.style.left = `${e.clientX}px`;
@@ -169,20 +216,41 @@ export default function Intro() {
     };
     const onResize = () => {
       measure();
+      if (!jumping) scene?.resize();
       wake();
     };
     const onKey = () => (scrolls() ? skip() : jump());
 
     if (scrollY > 4 || location.hash) skip();
-    if (!scrolls() && skipped) root.classList.remove('intro');
+    // on a very slow connection the CSS safety net may already have put the opening away: leave it away
+    const bailed = !scrolls() && getComputedStyle(book).visibility === 'hidden';
+    if (!scrolls() && (skipped || bailed)) root.classList.remove('intro');
+    root.classList.add('intro-ready'); // the script is running, so the safety net can stand down
     book.addEventListener('pointerdown', onDown);
     addEventListener('pointermove', onMove, { passive: true });
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     addEventListener('keydown', onKey);
+    if (!scrolls() && playing()) {
+      try {
+        scene = createIntroGL(front, introWalls);
+      } catch {
+        scene = null;
+      }
+      if (!scene) root.classList.add('intro-dom'); // no canvas here: show the regular tunnel
+      scene?.canvas.addEventListener('webglcontextlost', () => {
+        if (!scene) return;
+        dropScene();
+        root.classList.add('intro-dom');
+        if (jumping) landed();
+      });
+    }
     measure();
     wake();
     return () => {
+      dropScene();
+      root.classList.remove('intro-dom');
+      root.classList.remove('intro-ready');
       book.removeEventListener('pointerdown', onDown);
       removeEventListener('pointermove', onMove);
       removeEventListener('scroll', onScroll);
@@ -232,7 +300,7 @@ export default function Intro() {
           <div className="in-orbit" aria-hidden="true">
             {stickers.map((s, i) => (
               <div key={s} className={`in-stk in-fly s${i}`} style={{ '--i': i }}>
-                <div><img src={`/assets/${s}.webp`} alt="" /></div>
+                <div><img src={asset(`${s}.webp`)} alt="" /></div>
               </div>
             ))}
           </div>

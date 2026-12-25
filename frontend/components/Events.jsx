@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { site, events, eventCategories, categoryColors } from '@/config/site';
+import { asset, photoSet } from '@/lib/assets';
 
 function countFor(cat) {
   return cat === 'All' ? events.length : events.filter((e) => e.category === cat).length;
@@ -17,10 +18,10 @@ function EventCard({ ev, animate, delay }) {
       <div className="bub bubble">{ev.line}</div>
       <div className="ph">
         {ev.icon ? (
-          <div className="ico"><img src={`/assets/${ev.icon}.webp`} alt="" /></div>
+          <div className="ico"><img src={asset(`${ev.icon}.webp`)} loading="lazy" alt="" /></div>
         ) : (
           <>
-            <img src={`/assets/photos/${ev.image}.webp`} alt={`${ev.name} at a past RUSH`} />
+            <img {...photoSet(ev.image, '(max-width:600px) 72vw, 300px')} loading="lazy" alt={`${ev.name} at a past RUSH`} />
             <div className="tint" />
           </>
         )}

@@ -7,8 +7,8 @@ a{color:inherit}
 img{display:block;max-width:100%}
 .bang{font-family:var(--font-display),sans-serif;font-weight:400;letter-spacing:1px}
 .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
-.grain{position:fixed;inset:-50%;z-index:999;pointer-events:none;background:url(/assets/grain.png);opacity:.07;mix-blend-mode:multiply}
-.burst{background:#4DB7FE url(/assets/burst.jpg) center/cover no-repeat}
+.grain{position:fixed;inset:-50%;z-index:999;pointer-events:none;background:var(--grain);opacity:.07;mix-blend-mode:multiply}
+.burst{background:#4DB7FE var(--burst) center/cover no-repeat}
 .dots{background-image:radial-gradient(rgba(17,17,17,.16) 1.2px,transparent 1.6px);background-size:7px 7px}
 .ink{-webkit-text-stroke:2px var(--k);paint-order:stroke fill;text-shadow:4px 4px 0 var(--k)}
 .caption{display:inline-block;background:var(--y);border:3px solid var(--k);padding:6px 14px;font-weight:700;font-style:italic;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
@@ -35,6 +35,8 @@ html.motion .book{display:block;pointer-events:none} /* the cover behind it stay
 .front{pointer-events:auto}
 html.intro:not(.motion) .book{display:block;position:fixed;inset:0;z-index:100;animation:in-bail 0s 9s both}
 @keyframes in-bail{to{visibility:hidden}} /* never trap the page if the script fails to load */
+html.intro.intro-ready:not(.motion) .book{animation:none} /* script is running: wait for the visitor's tap, however long */
+html.intro:not(.motion) .front{touch-action:none} /* a swipe opens the page, it doesn't scroll what is hidden behind */
 .front{--out:cubic-bezier(.16,1,.3,1);--snap:cubic-bezier(.2,1.5,.4,1);--fs:min(25vw,50vh);--lw:calc(var(--fs)*.47);
  position:absolute;inset:0;overflow:hidden;background:#fff6d6;user-select:none}
 .in-shake{position:absolute;inset:0;animation:in-shake .22s steps(4) .34s 4,in-quake .5s 1.72s}
@@ -100,7 +102,7 @@ html.intro:not(.motion) .book{display:block;position:fixed;inset:0;z-index:100;a
 .in-slam,.in-bob{display:block}
 .in-slam{--cx:calc((var(--i) - 1.5)*(25vw - var(--lw)) - 1.4vw);--cy:0px;--s:1.25;margin:0 -50%;
  animation:in-slam .32s var(--out) calc(.2s + var(--d)) both,in-gather .7s cubic-bezier(.6,-.2,.2,1.25) 1.74s forwards}
-@keyframes in-slam{from{transform:translate(var(--cx),var(--cy)) rotate(14deg) scale(3.2);opacity:0}40%{opacity:1}to{transform:translate(var(--cx),var(--cy)) rotate(0) scale(var(--s));opacity:1}}
+@keyframes in-slam{from{transform:translate(var(--cx),var(--cy)) rotate(14deg) scale(var(--slam,3.2));opacity:0}40%{opacity:1}to{transform:translate(var(--cx),var(--cy)) rotate(0) scale(var(--s));opacity:1}}
 @keyframes in-gather{from{transform:translate(var(--cx),var(--cy)) scale(var(--s))}to{transform:none}}
 .in-bob{color:var(--f);-webkit-text-stroke:calc(var(--fs)*.028) var(--k);paint-order:stroke fill;transform:rotate(var(--r0));
  text-shadow:.004em .005em 0 var(--e),.008em .010em 0 var(--e),.012em .015em 0 var(--e),.016em .020em 0 var(--e),.020em .025em 0 var(--e),.024em .030em 0 var(--e),.028em .035em 0 var(--e),.032em .040em 0 var(--e),.036em .045em 0 var(--e),.040em .050em 0 var(--e),.044em .055em 0 var(--e),.048em .060em 0 var(--k),.052em .065em 0 var(--k),.056em .070em 0 var(--k),.060em .075em 0 var(--k),.064em .080em 0 var(--k);
@@ -479,6 +481,26 @@ html:not(.motion) .tl span{left:calc(100% - 54px)}
  .tk-run,.cd-rays,.cd-n b,.tv .scr::before,.tv .play::after,.tv .lab::after,.hs-stage,.hs-stage *,.hs-info *,.pn img,.pn .rays{animation:none!important}
 }
 
+/* phones and upright tablets: lib/introGL.js draws the tunnel, starburst and portal on one canvas */
+.in-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+html.motion .in-gl{display:none}
+html.intro-gl:not(.motion) :is(.in-tunnel,.in-glow,.in-lines){display:none}
+html.intro-gl:not(.motion) .in-star{visibility:hidden}
+html.intro-gl:not(.motion) .in-star svg{animation:none}
+html.intro-gl:not(.motion) .front{background:none}
+html.intro-gl:not(.motion) .in-l,html.intro-gl:not(.motion) .in-fly{will-change:transform,opacity}
+html.intro:not(.motion):not(.intro-dom) .in-tunnel{display:none} /* so its pictures aren't fetched; intro-dom = no canvas available */
+html.intro:not(.motion) .front{--slam:1.9}
+html.intro:not(.motion) .in-col i::before{animation:none}
+html.intro:not(.motion) .grain{display:none}
+
+/* message shown by links that have no address yet (Extras.jsx) */
+.soon{position:fixed;left:50%;bottom:28px;z-index:210;transform:translateX(-50%) rotate(-1.5deg);width:max-content;max-width:calc(100vw - 40px);text-align:center;font-family:var(--font-display),sans-serif;font-size:24px;letter-spacing:1px;line-height:1.15;background:var(--y);border:4px solid var(--k);box-shadow:6px 6px 0 var(--k);padding:10px 20px;pointer-events:none;visibility:hidden}
+.soon.show{visibility:visible;animation:soon .35s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes soon{from{translate:0 30px;scale:.85;opacity:0}}
+/* touch screens: a tapped card must not stay tilted with its bubble open */
+@media (hover:none){.ec:hover{transform:none;box-shadow:7px 7px 0 var(--k)}.ec:hover .bub{opacity:0}}
+
 /* ===== PHONES (upright, and lying on their side) =====
    Tablets and laptops never match these. Keep this block last: it overrides the rules above. */
 @media (max-width:600px),(max-width:960px) and (max-height:500px){
@@ -493,10 +515,10 @@ html:not(.motion) .tl span{left:calc(100% - 54px)}
  /* opening: a lighter tunnel (fewer, shorter walls), so phones don't run out of graphics memory */
  .in-tunnel{--tl:820px}
  .in-wall[data-ring="2"],.in-wall[data-ring="3"]{display:none}
- .in-col i::before,.cd-rays,.hs-rays,.pn .rays{animation:none}
- html.intro:not(.motion) .front{touch-action:none} /* a swipe opens the page, it doesn't scroll what is hidden behind */
+ .in-col i::before,.cd-rays,.hs-rays,.pn .rays,.pn img.ph{animation:none!important}
  .in-sub b{font-size:clamp(20px,7vw,30px);padding:4px 18px}
- .grain{inset:0;mix-blend-mode:normal;opacity:.04}
+ .grain{display:none}
+ .burst,.ev-stage.burst::before{--burst:var(--burst-s)} /* a smaller copy of the starburst */
  .pn .bw{display:none}.pn .col{clip-path:none}
 
  /* stickers shrink so they stop covering the headings */
@@ -507,7 +529,7 @@ html:not(.motion) .tl span{left:calc(100% - 54px)}
 
  /* the starburst picture belongs to the top of the long events list, not stretched down all of it */
  .ev-stage.burst{position:relative;isolation:isolate;background:#8ed0ff}
- .ev-stage.burst::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:900px;background:url(/assets/burst.jpg) center/cover;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+ .ev-stage.burst::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:900px;background:var(--burst) center/cover;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
 
  .tv{padding:12px 12px 44px}
  .tv .lab{left:18px;font-size:16px;letter-spacing:1px}.tv .knobs{right:18px}

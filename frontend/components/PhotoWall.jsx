@@ -1,6 +1,7 @@
 'use client';
 
 import { wallPanels } from '@/config/site';
+import { asset, photoSet } from '@/lib/assets';
 
 const track = (e) => {
   const p = e.currentTarget, r = p.getBoundingClientRect();
@@ -11,7 +12,7 @@ const track = (e) => {
 function Panel({ panel }) {
   const [left, top, width, height] = panel.box;
   const clip = `polygon(${panel.quad.split(' ').map((p) => p.split(',').map((n) => `${n}%`).join(' ')).join(',')})`;
-  const src = `/assets/photos/${panel.photo}.webp`;
+  const pic = panel.photo && photoSet(panel.photo, `(max-width:900px) ${panel.photo === 'dj' ? 72 : 45}vw, ${Math.round(width * 1.1)}vw`);
   return (
     <div
       className={panel.sticker ? 'pn pop' : 'pn photo'}
@@ -21,12 +22,12 @@ function Panel({ panel }) {
       {panel.sticker ? (
         <>
           <div className="rays" />
-          <img className="st" src={`/assets/${panel.sticker}.webp`} alt="" />
+          <img className="st" src={asset(`${panel.sticker}.webp`)} loading="lazy" alt="" />
         </>
       ) : (
         <>
-          <img className="ph bw" src={src} alt={panel.alt} loading="lazy" />
-          <img className="ph col" src={src} alt="" loading="lazy" />
+          <img className="ph bw" {...pic} alt={panel.alt} loading="lazy" />
+          <img className="ph col" {...pic} alt="" loading="lazy" />
         </>
       )}
       <svg className="ol" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

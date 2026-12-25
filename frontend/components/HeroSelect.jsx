@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { heroes, eventCategories } from '@/config/site';
+import { asset, photo, photoSet } from '@/lib/assets';
 
 // "Choose your hero": pick an archetype, get matched to events.
 export default function HeroSelect() {
@@ -32,9 +33,9 @@ export default function HeroSelect() {
         <div className="hs-grid slam">
           <div className="hs-stage" key={h.name}>
             <div className="hs-rays" />
-            <img className="hs-photo" src={`/assets/photos/${h.photo}.webp`} alt="" />
+            <img className="hs-photo" {...photoSet(h.photo, '(max-width:900px) 72vw, 520px')} loading="lazy" alt="" />
             <span className="hs-slash" />
-            <img className="hs-fx" src={`/assets/${h.sticker}.webp`} alt="" />
+            <img className="hs-fx" src={asset(`${h.sticker}.webp`)} loading="lazy" alt="" />
           </div>
           <div className="hs-info" key={`${h.name}-info`} aria-live="polite">
             <h3>{h.name}</h3>
@@ -63,7 +64,7 @@ export default function HeroSelect() {
               style={{ '--hc': x.color }}
               onClick={() => setAt(i)}
             >
-              <img src={`/assets/photos/${x.photo}.webp`} alt="" />
+              <img src={photo(x.photo, 480)} loading="lazy" alt="" />
               <span>{x.name}</span>
             </button>
           ))}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { site, coverColors, coverArt } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 const W = 900, H = 1200, K = '#111';
 const cache = {};
@@ -9,6 +10,7 @@ const load = (src) => (cache[src] ??= new Promise((ok, no) => {
   const i = new Image();
   i.onload = () => ok(i);
   i.onerror = no;
+  i.crossOrigin = 'anonymous'; // see ASSET_BASE in lib/assets.js
   i.src = src;
 }));
 
@@ -39,8 +41,8 @@ function comicPhoto(img, w, h) {
 async function paint(canvas, { name, color, art, photo }) {
   const font = getComputedStyle(canvas).fontFamily;
   const [logo, star] = await Promise.all([
-    load('/assets/logo.webp'),
-    load(photo ? '/assets/wow.webp' : `/assets/${art}.webp`),
+    load(asset('logo.webp')),
+    load(asset(photo ? 'wow.webp' : `${art}.webp`)),
     document.fonts.load(`100px ${font}`, 'RUSH').catch(() => {}),
   ]);
   const cv = document.createElement('canvas');
@@ -214,7 +216,7 @@ export default function CoverMaker() {
             <div className="cm-row" role="group" aria-labelledby="cm-art">
               {coverArt.map((a) => (
                 <button key={a.src} type="button" className="cm-art" aria-label={a.label} aria-pressed={!photo && art === a.src} onClick={() => { setPhoto(null); setArt(a.src); }}>
-                  <img src={`/assets/${a.src}.webp`} alt="" />
+                  <img src={asset(`${a.src}.webp`)} loading="lazy" alt="" />
                 </button>
               ))}
               <label className={photo ? 'cm-up on' : 'cm-up'}>

@@ -1,4 +1,5 @@
 import { archive } from '@/config/site';
+import { asset } from '@/lib/assets';
 
 export default function Archive() {
   return (
@@ -8,7 +9,7 @@ export default function Archive() {
         <h2 className="h2 ink print" style={{ fontSize: 72, color: '#fff', marginTop: 14 }}>THE ARCHIVE</h2>
         <div className="tl" aria-hidden="true">
           <i />
-          <span><img src="/assets/ball.webp" alt="" /></span>
+          <span><img src={asset('ball.webp')} loading="lazy" alt="" /></span>
         </div>
         <div className="years">
           {archive.map((y) => (
@@ -19,7 +20,7 @@ export default function Archive() {
           ))}
         </div>
       </div>
-      <img className="stamp" src="/assets/champions.webp" alt="" aria-hidden="true" style={{ position: 'absolute', right: '4%', top: 40, width: 210, rotate: '6deg' }} />
+      <img className="stamp" src={asset('champions.webp')} loading="lazy" alt="" aria-hidden="true" style={{ position: 'absolute', right: '4%', top: 40, width: 210, rotate: '6deg' }} />
     </section>
   );
 }
