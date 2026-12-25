@@ -13,8 +13,9 @@
 #   5. Puts Nginx in front of it for api.rush.iimranchi.ac.in (and the raw IP)
 #   6. Turns on the server firewall (SSH + web only)
 #   7. Gets a free HTTPS certificate, but only once the DNS record points here
-#   8. Turns on auto-deploy: every minute the server checks GitHub and deploys new commits
-#      (deploy/auto-update.sh). See what's running at http://<server>/api/version
+#   8. Sets up deploys from GitHub Actions: installs /usr/local/bin/rush-deploy and a
+#      deploy key that can only run that command (printed once, for a GitHub secret).
+#      See what's running at http://<server>/api/version
 #
 # Safe to run again: it updates the code and skips steps that are already done.
 
@@ -30,7 +31,7 @@ APP_DIR="${APP_HOME}/rush_2027"
 PORT="${PORT:-5000}"
 NODE_MAJOR="${NODE_MAJOR:-24}"     # the Supabase client needs Node 22 or newer
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"   # optional: expiry notices from Let's Encrypt
-AUTO_DEPLOY="${AUTO_DEPLOY:-yes}"    # set to "no" to deploy only by re-running this script
+ROTATE_DEPLOY_KEY="${ROTATE_DEPLOY_KEY:-no}"  # "yes" makes a new GitHub deploy key (prints it once)
 
 step() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
 ok()   { printf '\033[1;32m    %s\033[0m\n' "$*"; }
@@ -47,7 +48,7 @@ export NEEDRESTART_MODE=a   # Ubuntu 24.04: restart services without asking
 step "1/8 Installing system packages"
 apt-get update -y
 apt-get upgrade -y
-apt-get install -y ca-certificates curl git nginx certbot python3-certbot-nginx ufw cron
+apt-get install -y ca-certificates curl git nginx certbot python3-certbot-nginx ufw
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt "$NODE_MAJOR" ]; then
   curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" -o /tmp/nodesource_setup.sh
   bash /tmp/nodesource_setup.sh
@@ -164,21 +165,81 @@ else
   warn "Once college IT adds the DNS record, run this script again to get HTTPS."
 fi
 
-step "8/8 Auto-deploy from GitHub (${BRANCH})"
-UPDATER="${APP_DIR}/deploy/auto-update.sh"
-CRON_LINE="* * * * * [ -f ${UPDATER} ] && BRANCH=${BRANCH} bash ${UPDATER} >> ${APP_HOME}/deploy.log 2>&1"
-CURRENT_CRON="$(crontab -u "$APP_USER" -l 2>/dev/null | grep -v 'auto-update.sh' || true)"
-if [ "$AUTO_DEPLOY" = "yes" ]; then
-  printf '%s\n%s\n' "$CURRENT_CRON" "$CRON_LINE" | sed '/^$/d' | crontab -u "$APP_USER" -
-  systemctl enable --now cron >/dev/null 2>&1 || true
-  if [ -f "$UPDATER" ]; then
-    ok "on: new commits on ${BRANCH} go live within about a minute (log: ~/deploy.log)"
+step "8/8 Deploys from GitHub Actions"
+# the one command GitHub Actions may run on this server
+cat > /usr/local/bin/rush-deploy <<'DEPLOY'
+#!/usr/bin/env bash
+# Pull the latest code and restart the backend. Run by GitHub Actions over SSH (the
+# deploy key is locked to this command), or by hand. Log: ~/deploy.log
+main() {
+  set -euo pipefail
+  export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
+  local app_dir="${APP_DIR:-$HOME/rush_2027}" branch="${BRANCH:-main}"
+  ts() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
+  log() { echo "$(ts) $*" | tee -a "$HOME/deploy.log"; }
+
+  exec 9>"/tmp/rush-deploy.lock"
+  flock -w 300 9 || { log "another deploy is still running - gave up waiting"; exit 1; }
+
+  cd "$app_dir"
+  git fetch --quiet origin "$branch"
+  local current target
+  current="$(git rev-parse HEAD)"; target="$(git rev-parse "origin/$branch")"
+
+  if [ "$current" != "$target" ]; then
+    log "deploying ${current:0:7} -> ${target:0:7} ($(git log -1 --format=%s "$target"))"
+    local deps_changed=no
+    git diff --quiet "$current" "$target" -- backend/package.json backend/package-lock.json || deps_changed=yes
+    git reset --quiet --hard "$target"
+    if [ "$deps_changed" = yes ]; then
+      log "dependencies changed - running npm ci"
+      (cd backend && npm ci --omit=dev --no-audit --no-fund --loglevel=error)
+    fi
+    pm2 restart rush-backend --update-env >/dev/null
   else
-    warn "scheduled, but ${BRANCH} doesn't have deploy/auto-update.sh yet - it starts once that file is on ${BRANCH}"
+    log "already at ${target:0:7} - restarting anyway"
+    pm2 restart rush-backend --update-env >/dev/null
   fi
+
+  local port; port="$(grep -E '^PORT=' backend/.env 2>/dev/null | cut -d= -f2)"; port="${port:-5000}"
+  local running=""
+  for _ in $(seq 1 30); do
+    running="$(curl -fsS "http://127.0.0.1:${port}/api/version" 2>/dev/null | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')" || true
+    [ -n "$running" ] && break
+    sleep 1
+  done
+  if [ -z "$running" ]; then
+    log "ERROR: backend didn't come back after the restart - check: pm2 logs rush-backend"
+    exit 1
+  fi
+  log "live at ${running:0:7}"
+  echo "DEPLOYED_COMMIT=${running}"
+}
+main "$@"
+exit
+DEPLOY
+chmod 755 /usr/local/bin/rush-deploy
+
+# a deploy key for GitHub Actions, allowed to run only rush-deploy
+SSH_DIR="${APP_HOME}/.ssh"; AUTH_KEYS="${SSH_DIR}/authorized_keys"
+install -d -m 700 -o "$APP_USER" -g "$APP_USER" "$SSH_DIR"
+touch "$AUTH_KEYS"; chown "$APP_USER:$APP_USER" "$AUTH_KEYS"; chmod 600 "$AUTH_KEYS"
+if [ "$ROTATE_DEPLOY_KEY" = "yes" ] || ! grep -q 'rush-github-deploy' "$AUTH_KEYS"; then
+  KEY_TMP="$(mktemp -d)"
+  ssh-keygen -q -t ed25519 -N '' -C rush-github-deploy -f "${KEY_TMP}/key"
+  grep -v 'rush-github-deploy' "$AUTH_KEYS" > "${KEY_TMP}/auth" || true
+  echo "command=\"/usr/local/bin/rush-deploy\",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty $(cat "${KEY_TMP}/key.pub")" >> "${KEY_TMP}/auth"
+  cat "${KEY_TMP}/auth" > "$AUTH_KEYS"
+  ok "new deploy key installed (it can only run rush-deploy)"
+  printf '\n\033[1;36m%s\033[0m\n' "ADD THIS TO GITHUB - repo Settings -> Secrets and variables -> Actions -> New repository secret"
+  printf '\033[1;36m%s\033[0m\n' "Name: LIGHTSAIL_SSH_KEY     Value: everything between the two lines below (including BEGIN/END)"
+  echo "----------------------------------------------------------------------"
+  cat "${KEY_TMP}/key"
+  echo "----------------------------------------------------------------------"
+  printf '\033[1;36m%s\033[0m\n\n' "This is shown only once and is not saved on the server. Lost it? Re-run with ROTATE_DEPLOY_KEY=yes"
+  rm -rf "$KEY_TMP"
 else
-  printf '%s\n' "$CURRENT_CRON" | sed '/^$/d' | crontab -u "$APP_USER" -
-  ok "off (AUTO_DEPLOY=no): re-run this script to deploy"
+  ok "deploy key already installed (re-run with ROTATE_DEPLOY_KEY=yes for a new one)"
 fi
 
 step "Done"
@@ -186,5 +247,5 @@ echo "  Health check:  http://${MY_IP:-<server-ip>}/api/health"
 echo "  Running code:  http://${MY_IP:-<server-ip>}/api/version"
 echo "  Logs:          pm2 logs rush-backend"
 echo "  Settings:      nano ${ENV_FILE}   then   pm2 restart rush-backend"
-echo "  Update code:   automatic within a minute of a push (or run this script again)"
+echo "  Deploy now:    rush-deploy   (GitHub Actions runs this on every push to main)"
 echo "  Deploy log:    tail -f ${APP_HOME}/deploy.log"
